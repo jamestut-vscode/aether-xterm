@@ -285,8 +285,12 @@ export class MouseService implements IMouseService {
       }
 
       // Construct and send sequences
-      const sequence = C0.ESC + (this._coreService.decPrivateModes.applicationCursorKeys ? 'O' : '[') + (ev.deltaY < 0 ? 'A' : 'B');
-      this._coreService.triggerDataEvent(sequence, true);
+      if (this._optionsService.rawOptions.allowMouseReporting) {
+        const sequence = C0.ESC + (this._coreService.decPrivateModes.applicationCursorKeys ? 'O' : '[') + (ev.deltaY < 0 ? 'A' : 'B');
+        this._coreService.triggerDataEvent(sequence, true);
+      } else {
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
       return false;
