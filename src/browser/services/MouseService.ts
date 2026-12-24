@@ -29,6 +29,7 @@ export class MouseService implements IMouseService {
   private _lastEvent: ICoreMouseEvent | null = null;
   private _wheelPartialScroll: number = 0;
   private _touchScrollAccumulator: number = 0;
+  private _activeMouseEvents: CoreMouseEventType = CoreMouseEventType.NONE;
   private _altMouseCursor: AltMouseCursorController | undefined;
 
   constructor(
@@ -76,6 +77,15 @@ export class MouseService implements IMouseService {
     );
     register(this._altMouseCursor);
     register(this._mouseStateService.onProtocolChange(events => {
+      this._activeMouseEvents = events;
+      if (!this._optionsService.rawOptions.allowMouseReporting) {
+        events = CoreMouseEventType.NONE;
+      }
+      this._handleProtocolChange(ctx, eventListeners, events);
+    }));
+    register(this._optionsService.onSpecificOptionChange('allowMouseReporting', () => {
+      const events = this._optionsService.rawOptions.allowMouseReporting ?
+        this._activeMouseEvents : CoreMouseEventType.NONE;
       this._handleProtocolChange(ctx, eventListeners, events);
     }));
     register(this._optionsService.onSpecificOptionChange('mouseEventsRequireAlt', () => {
@@ -290,8 +300,12 @@ export class MouseService implements IMouseService {
       }
 
       // Construct and send sequences
-      const sequence = C0.ESC + (this._coreService.decPrivateModes.applicationCursorKeys ? 'O' : '[') + (ev.deltaY < 0 ? 'A' : 'B');
-      this._coreService.triggerDataEvent(sequence, true);
+      if (this._optionsService.rawOptions.allowMouseReporting) {
+        const sequence = C0.ESC + (this._coreService.decPrivateModes.applicationCursorKeys ? 'O' : '[') + (ev.deltaY < 0 ? 'A' : 'B');
+        this._coreService.triggerDataEvent(sequence, true);
+      } else {
+        return;
+      }
       ev.preventDefault();
       ev.stopPropagation();
       return false;
